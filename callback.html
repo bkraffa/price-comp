@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>price-comp: retorno da autorização</title>
+<style>
+  body { margin: 0; background: #eef2f0; color: #1d2b36; font: 400 1.0625rem/1.6 system-ui, sans-serif; }
+  main { max-width: 40rem; margin: 0 auto; padding: 3.5rem 1.5rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1rem; }
+  p { margin: 0 0 1rem; }
+  .caixa { background: #fff; border: 1px solid #c9d3cf; border-radius: 6px; padding: 0.9rem 1rem; word-break: break-all; font: 0.9375rem/1.5 ui-monospace, monospace; margin-bottom: 1rem; }
+  button { font: 600 1rem system-ui, sans-serif; color: #fff; background: #1f5fa8; border: 0; border-radius: 6px; padding: 0.7rem 1.1rem; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1d2b36; outline-offset: 2px; }
+  .aviso { color: #56656d; font-size: 0.9375rem; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="ok" hidden>
+    <h1>Autorização recebida</h1>
+    <p>Copie o endereço completo abaixo e cole na ferramenta. O código vale por poucos minutos e só pode ser usado uma vez.</p>
+    <div class="caixa" id="url"></div>
+    <button type="button" id="copiar">Copiar endereço</button>
+    <p class="aviso" id="copiado" role="status"></p>
+  </section>
+
+  <section id="erro" hidden>
+    <h1>O Mercado Livre não concluiu a autorização</h1>
+    <p id="motivo"></p>
+    <p>Gere um novo link de autorização na ferramenta e tente de novo.</p>
+  </section>
+
+  <section id="vazio" hidden>
+    <h1>Retorno da autorização</h1>
+    <p>Esta página recebe o retorno do login do Mercado Livre. Abra-a pelo link de autorização gerado na ferramenta.</p>
+  </section>
+</main>
+<script>
+  // nada sai desta página: o código só é mostrado para o usuário copiar
+  const params = new URLSearchParams(location.search);
+  if (params.get("code")) {
+    document.getElementById("ok").hidden = false;
+    document.getElementById("url").textContent = location.href;
+    document.getElementById("copiar").addEventListener("click", async () => {
+      const aviso = document.getElementById("copiado");
+      try {
+        await navigator.clipboard.writeText(location.href);
+        aviso.textContent = "Endereço copiado.";
+      } catch {
+        aviso.textContent = "Não deu para copiar automaticamente. Selecione o texto acima e copie.";
+      }
+    });
+  } else if (params.get("error")) {
+    document.getElementById("erro").hidden = false;
+    document.getElementById("motivo").textContent =
+      "Motivo informado: " + (params.get("error_description") || params.get("error"));
+  } else {
+    document.getElementById("vazio").hidden = false;
+  }
+</script>
+</body>
+</html>
