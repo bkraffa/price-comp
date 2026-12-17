@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>price-comp: o que comprar antes de cada data do varejo</title>
+<meta name="description" content="Ferramenta interna de estudo: tendências e sazonalidade por categoria no Mercado Livre para planejar compras de estoque.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #eef2f0;
+    --tinta: #1d2b36;
+    --apagado: #56656d;
+    --linha: #c9d3cf;
+    --link: #1f5fa8;
+    --carnaval: #7a3fb0;
+    --pascoa: #c98a12;
+    --maes: #c2456e;
+    --junina: #2f7d4f;
+    --pais: #2c6e8f;
+    --criancas: #d0602a;
+    --fim: #a3302f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--tinta);
+    font: 400 1.0625rem/1.6 "Public Sans", system-ui, sans-serif;
+  }
+  main { max-width: 64rem; margin: 0 auto; padding: 3.5rem 1.5rem 4rem; }
+  .texto { max-width: 40rem; }
+  h1, h2 { font-family: "Bricolage Grotesque", "Public Sans", sans-serif; font-weight: 700; line-height: 1.1; }
+  h1 { font-size: clamp(2.25rem, 5.5vw, 3.75rem); letter-spacing: -0.02em; margin: 0 0 1.25rem; max-width: 18ch; }
+  h2 { font-size: 1.5rem; margin: 3.5rem 0 1rem; }
+  .marca { font-family: "Bricolage Grotesque", sans-serif; font-weight: 500; font-size: 1.125rem; margin: 0 0 2.5rem; }
+  .lide { font-size: 1.1875rem; color: var(--tinta); margin: 0; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--link); text-underline-offset: 0.15em; }
+  a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+
+  /* calendário: o elemento principal da página */
+  .calendario { margin-top: 3rem; overflow-x: auto; padding-bottom: 0.5rem; }
+  .grade { min-width: 44rem; position: relative; }
+  .meses { display: grid; grid-template-columns: 9.5rem repeat(12, 1fr); font-size: 0.8125rem; color: var(--apagado); border-bottom: 1px solid var(--linha); padding-bottom: 0.35rem; }
+  .meses span:first-child { visibility: hidden; }
+  .linha { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; min-height: 2.6rem; border-bottom: 1px solid var(--linha); }
+  .linha .nome { font-weight: 600; font-size: 0.9375rem; padding-right: 0.75rem; }
+  .linha .nome small { display: block; font-weight: 400; color: var(--apagado); font-size: 0.8125rem; }
+  .pista { position: relative; height: 1.1rem; background-image: linear-gradient(to right, var(--linha) 1px, transparent 1px); background-size: calc(100% / 12) 100%; }
+  .importa, .vende { position: absolute; top: 0; height: 100%; }
+  .importa { background: repeating-linear-gradient(135deg, var(--cor) 0 2px, transparent 2px 7px); opacity: 0.55; border-radius: 3px 0 0 3px; }
+  .vende { background: var(--cor); border-radius: 3px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; font-size: 0.875rem; color: var(--apagado); margin-top: 1rem; }
+  .legenda i { display: inline-block; width: 1.6rem; height: 0.7rem; margin-right: 0.45rem; vertical-align: -0.05rem; border-radius: 2px; }
+  .legenda .l-vende { background: var(--tinta); }
+  .legenda .l-importa { background: repeating-linear-gradient(135deg, var(--tinta) 0 2px, transparent 2px 7px); opacity: 0.55; }
+
+  ol.passos { padding-left: 1.25rem; margin: 0; }
+  ol.passos li { margin-bottom: 0.75rem; padding-left: 0.25rem; }
+
+  .tabela { overflow-x: auto; }
+  table { border-collapse: collapse; min-width: 36rem; font-size: 0.9375rem; }
+  th, td { text-align: left; padding: 0.55rem 1.25rem 0.55rem 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  caption { caption-side: bottom; text-align: left; color: var(--apagado); font-size: 0.8125rem; padding-top: 0.6rem; }
+
+  ul.regras { padding-left: 1.1rem; margin: 0; }
+  ul.regras li { margin-bottom: 0.5rem; }
+  footer { margin-top: 4rem; color: var(--apagado); font-size: 0.875rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="marca">price-comp</p>
+
+  <div class="texto">
+    <h1>Saber o que comprar antes de cada data do varejo</h1>
+    <p class="lide">Ferramenta interna de estudo. Ela acompanha buscas em alta e mais vendidos por categoria no Mercado Livre, compara com a curva das mesmas datas em anos anteriores e mostra até quando uma compra de estoque precisa ser feita para chegar a tempo.</p>
+  </div>
+
+  <section class="calendario" aria-labelledby="titulo-cal">
+    <h2 id="titulo-cal">Calendário de 2027</h2>
+    <div class="grade" id="grade" role="img" aria-label="Linha do tempo de 2027 com o período de vendas de cada data sazonal e os cerca de 90 dias de importação que vêm antes."></div>
+    <div class="legenda">
+      <span><i class="l-vende"></i>Período de vendas</span>
+      <span><i class="l-importa"></i>Cerca de 90 dias de importação antes dele</span>
+    </div>
+    <noscript><p>Carnaval (fevereiro), Páscoa (28/03), Dia das Mães (09/05), Festa Junina (junho), Dia dos Pais (08/08), Dia das Crianças (12/10), Black Friday e Natal (novembro e dezembro).</p></noscript>
+  </section>
+
+  <div class="texto">
+    <h2>Como funciona</h2>
+    <ol class="passos">
+      <li>Você autoriza acesso somente de leitura com a sua conta do Mercado Livre, pelo login oficial.</li>
+      <li>Uma vez por dia, a ferramenta consulta pela API oficial as buscas em alta, os mais vendidos por categoria e o catálogo de produtos.</li>
+      <li>Os dados ficam num banco local e viram um relatório: categorias subindo, curva sazonal de cada data e o dia limite para fechar a compra.</li>
+    </ol>
+
+    <h2>Como é o relatório</h2>
+  </div>
+  <div class="tabela">
+    <table>
+      <thead>
+        <tr><th>Categoria</th><th>Data</th><th class="num">Posição em mais vendidos</th><th class="num">Posições ganhas em 30 dias</th><th>Comprar até</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Formas de silicone para confeitaria</td><td>Páscoa</td><td class="num">4</td><td class="num">11</td><td>já passou (navio)</td></tr>
+        <tr><td>Acessórios de festa típica</td><td>Festa Junina</td><td class="num">17</td><td class="num">6</td><td>28/02</td></tr>
+        <tr><td>Organizadores de bolsa</td><td>Dia das Mães</td><td class="num">9</td><td class="num">3</td><td>31/01</td></tr>
+      </tbody>
+      <caption>Exemplo ilustrativo com valores inventados.</caption>
+    </table>
+  </div>
+
+  <div class="texto">
+    <h2>Dados e privacidade</h2>
+    <ul class="regras">
+      <li>Somente leitura: não publica, não altera anúncios e não envia mensagens.</li>
+      <li>Uso individual: um único usuário, sem publicar nem revender dados do Mercado Livre.</li>
+      <li>Não acessa dados de compradores.</li>
+      <li>O token de acesso fica apenas no computador de quem usa a ferramenta.</li>
+    </ul>
+  </div>
+
+  <footer>Projeto pessoal de <a href="https://github.com/bkraffa">github.com/bkraffa</a>.</footer>
+</main>
+
+<script>
+  // períodos de venda de 2027; a importação ocupa os ~90 dias anteriores
+  const datas = [
+    { nome: "Carnaval", quando: "6 a 9 de fev", cor: "--carnaval", ini: "2027-01-16", fim: "2027-02-09" },
+    { nome: "Páscoa", quando: "28 de mar", cor: "--pascoa", ini: "2027-03-01", fim: "2027-03-28" },
+    { nome: "Dia das Mães", quando: "9 de mai", cor: "--maes", ini: "2027-04-15", fim: "2027-05-09" },
+    { nome: "Festa Junina", quando: "junho", cor: "--junina", ini: "2027-06-01", fim: "2027-06-30" },
+    { nome: "Dia dos Pais", quando: "8 de ago", cor: "--pais", ini: "2027-07-15", fim: "2027-08-08" },
+    { nome: "Dia das Crianças", quando: "12 de out", cor: "--criancas", ini: "2027-09-20", fim: "2027-10-12" },
+    { nome: "Black Friday e Natal", quando: "nov e dez", cor: "--fim", ini: "2027-11-01", fim: "2027-12-24" },
+  ];
+  const IMPORTACAO_DIAS = 90;
+  const inicioAno = Date.UTC(2027, 0, 1);
+  const DIA = 86400000;
+  const pct = (iso) => {
+    const [a, m, d] = iso.split("-").map(Number);
+    return Math.min(100, Math.max(0, ((Date.UTC(a, m - 1, d) - inicioAno) / DIA / 365) * 100));
+  };
+  const grade = document.getElementById("grade");
+  const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const cab = document.createElement("div");
+  cab.className = "meses";
+  cab.innerHTML = "<span>.</span>" + meses.map((m) => `<span>${m}</span>`).join("");
+  grade.appendChild(cab);
+  for (const d of datas) {
+    const linha = document.createElement("div");
+    linha.className = "linha";
+    const ini = pct(d.ini);
+    const fim = pct(d.fim);
+    const impIni = Math.max(0, ini - (IMPORTACAO_DIAS / 365) * 100);
+    linha.innerHTML = `
+      <div class="nome">${d.nome}<small>${d.quando}</small></div>
+      <div class="pista" style="--cor: var(${d.cor})">
+        <div class="importa" style="left:${impIni}%; width:${ini - impIni}%"></div>
+        <div class="vende" style="left:${ini}%; width:${Math.max(0.8, fim - ini)}%"></div>
+      </div>`;
+    grade.appendChild(linha);
+  }
+</script>
+</body>
+</html>
